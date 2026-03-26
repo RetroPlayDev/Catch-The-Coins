@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch The Coins!</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #87ceeb; /* sky blue */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 { color: white; margin-top: 20px; }
+  #score {
+    font-size: 20px;
+    color: white;
+  }
+  #gameCanvas {
+    background: #3cb371; /* green ground */
+    display: block;
+    margin: 20px auto;
+    border: 3px solid #000;
+  }
+</style>
+</head>
+<body>
+
+<h1>Catch The Coins!</h1>
+<div id="score">Score: 0 | High: 0</div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let bucket = { x: 180, y: 540, width: 40, height: 40, speed: 10 };
+let coins = [];
+let score = 0;
+let coinSpeed = 2;
+
+// Load high score from browser
+let highScore = localStorage.getItem('highScore') || 0;
+
+// Add coins every second
+function addCoin() {
+  const x = Math.random() * (canvas.width - 20);
+  coins.push({ x: x, y: 0, radius: 10 });
+}
+setInterval(addCoin, 1000);
+
+// Keyboard controls
+document.addEventListener('keydown', e => {
+  if(e.key === 'ArrowLeft') bucket.x -= bucket.speed;
+  if(e.key === 'ArrowRight') bucket.x += bucket.speed;
+  bucket.x = Math.max(0, Math.min(canvas.width - bucket.width, bucket.x));
+});
+
+// Touch controls for mobile
+let touchStartX = null;
+canvas.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+});
+canvas.addEventListener('touchmove', e => {
+  const touchX = e.touches[0].clientX;
+  const dx = touchX - touchStartX;
+  bucket.x += dx;
+  bucket.x = Math.max(0, Math.min(canvas.width - bucket.width, bucket.x));
+  touchStartX = touchX;
+});
+
+// Draw everything
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw bucket
+  ctx.fillStyle = '#8b4513'; // brown bucket
+  ctx.fillRect(bucket.x, bucket.y, bucket.width, bucket.height);
+
+  // Draw coins
+  ctx.fillStyle = 'gold';
+  for(let i = coins.length - 1; i >= 0; i--) {
+    const coin = coins[i];
+    coin.y += coinSpeed;
+    ctx.beginPath();
+    ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Collision with bucket
+    if(coin.y + coin.radius > bucket.y &&
+       coin.y - coin.radius < bucket.y + bucket.height &&
+       coin.x + coin.radius > bucket.x &&
+       coin.x - coin.radius < bucket.x + bucket.width) {
+
+      score++;
+      coins.splice(i, 1);
+
+      // Increase speed every 5 points
+      if(score % 5 === 0) coinSpeed += 0.5;
+    } 
+    // Remove coins that fall past the bottom
+    else if(coin.y > canvas.height) {
+      coins.splice(i, 1);
+    }
+  }
+
+  // Update high score
+  if(score > highScore){
+    highScore = score;
+    localStorage.setItem('highScore', highScore);
+  }
+
+  // Update score display
+  document.getElementById('score').innerText = `Score: ${score} | High: ${highScore}`;
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
